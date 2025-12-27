@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Encurtador de URL</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔗 Encurtador de URL</h1>
+
+      <form id="shorten-form">
+        <input
+          type="url"
+          id="originalUrl"
+          placeholder="Cole sua URL aqui"
+          required
+        />
+        <button type="submit">Encurtar</button>
+      </form>
+
+      <div id="result" class="hidden">
+        <p>URL encurtada:</p>
+        <a id="shortUrl" href="#" target="_blank"></a>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById("shorten-form");
+      const resultDiv = document.getElementById("result");
+      const shortUrlLink = document.getElementById("shortUrl");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const originalUrl = document.getElementById("originalUrl").value;
+
+        try {
+          const response = await fetch("http://localhost:3000/api/shorten", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ originalUrl }),
+          });
+
+          const data = await response.json();
+
+          const shortUrl = `http://localhost:3000/api/${data.shortUrl}`;
+
+          shortUrlLink.href = shortUrl;
+          shortUrlLink.textContent = shortUrl;
+
+          resultDiv.classList.remove("hidden");
+        } catch (error) {
+          alert("Erro ao encurtar URL");
+          console.error(error);
+        }
+      });
+    </script>
+  </body>
+</html>
