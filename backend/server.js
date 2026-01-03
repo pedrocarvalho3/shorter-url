@@ -2,6 +2,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const Hashids = require("hashids/cjs");
+const { createClient } = require("redis");
 
 const app = express();
 
@@ -10,20 +12,39 @@ app.use(express.json());
 
 const mongoUri = process.env.MONGO_URI;
 
+const hashids = new Hashids(
+  process.env.HASHID_SALT || "meu-salt-secreto",
+  4,
+  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+);
+
 async function bootstrap() {
   await mongoose.connect(mongoUri);
   console.log("MongoDB conectado");
 
   const urlSchema = new mongoose.Schema({
     originalUrl: { type: String, required: true },
-    shortUrl: { type: String, required: true, unique: true },
+    shortUrl: { type: String, unique: true },
   });
 
   const Url = mongoose.model("Url", urlSchema);
 
+  const redis = createClient({
+    url: process.env.REDIS_URL || "redis://localhost:6379",
+  });
+
+  redis.on("error", (err) => console.error("Redis error", err));
+
+  await redis.connect();
+
+  await redis.setNX("short_url_counter", "14776336");
+
   app.post("/api/shorten", async (req, res) => {
     const { originalUrl } = req.body;
-    const shortUrl = Math.random().toString(36).substring(2, 8);
+
+    const counter = await redis.incr("short_url_counter");
+
+    const shortUrl = hashids.encode(counter);
 
     const newUrl = new Url({ originalUrl, shortUrl });
     await newUrl.save();
